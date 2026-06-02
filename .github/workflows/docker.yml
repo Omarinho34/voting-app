@@ -1,0 +1,46 @@
+name: Build, Scout & Push Docker
+
+# Se déclenche à chaque push sur la branche main.
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  build-scout-push:
+    runs-on: ubuntu-latest
+
+    env:
+      # Nom complet de l'image sur Docker Hub : <utilisateur>/voting-app:latest
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/voting-app:latest
+
+    steps:
+      # 1. Récupère le code du dépôt
+      - name: Checkout du code
+        uses: actions/checkout@v4
+
+      # 2. Connexion à Docker Hub (nécessaire pour Scout ET pour le push)
+      - name: Connexion à Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # 3. Construit l'image à partir du Dockerfile de voting-app
+      - name: Docker build
+        run: docker build -t "$IMAGE" ./voting-app
+
+      # 4. Analyse de sécurité de l'image (vulnérabilités / CVE)
+      - name: Docker Scout
+        uses: docker/scout-action@v1
+        with:
+          command: cves
+          image: ${{ env.IMAGE }}
+          # Décommente pour faire ÉCHOUER le workflow si des failles
+          # critiques/hautes sont trouvées :
+          # only-severities: critical,high
+          # exit-code: true
+
+      # 5. Envoie l'image sur Docker Hub
+      - name: Docker push
+        run: docker push "$IMAGE"
