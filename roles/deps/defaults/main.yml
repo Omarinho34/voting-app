@@ -1,0 +1,4 @@
+---
+# Valeur par défaut si le playbook ne passe pas "pip_packages".
+# Le playbook écrase cette liste avec la sienne.
+pip_packages: []
